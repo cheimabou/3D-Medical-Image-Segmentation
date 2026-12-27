@@ -1,8 +1,8 @@
 
-# Deep Learning-Based 3D Segmentation of Pulmonary Nodules for Lung Cancer Detection
+# Deep Learning Based 3D Segmentation of Pulmonary Nodules for Lung Cancer Detection
 
-This repository presents an end-to-end deep learning framework for automated pulmonary nodule segmentation from volumetric chest CT scans. The framework integrates medical image preprocessing, customized 3D U-Net segmentation, scan-level inference, false-positive reduction, and comprehensive evaluation using the LIDC-IDRI dataset.
-Developed in PyTorch and MONAI as part of a Master's thesis in Data Science (Constantine 2 University), this repository covers preprocessing, training, scan-level inference, false-positive reduction, and evaluation on the LIDC-IDRI dataset — benchmarked against nnU-Net.
+This repository presents an end_to-end deep learning framework for automated pulmonary nodule segmentation from volumetric chest CT scans. The framework integrates medical image preprocessing, customized 3D U-Net segmentation, scan-level inference, false-positive reduction, and comprehensive evaluation using the LIDC-IDRI dataset.
+Developed in PyTorch and MONAI as part of a Master's thesis in Data Science (Constantine 2 University), this repository covers preprocessing, training, scan-level inference, false-positive reduction, and evaluation on the LIDC-IDRI dataset benchmarked against nnU-Net.
 ![Pipeline](images/fullpipelinediagram.png)
 
 ## Table of Contents
@@ -16,13 +16,13 @@ Developed in PyTorch and MONAI as part of a Master's thesis in Data Science (Con
 
 Lung cancer is the leading cause of cancer death worldwide, and the leading cancer among Algerian men (14.7% of male cancer cases). Early, localized-stage detection raises 5-year survival to ~65%, versus ~10% at late-stage diagnosis. Automated nodule segmentation is what makes early detection scalable — but the published literature has three gaps this project targets directly:
 
-1. **Data sampling bias** — most methods train only on positive, well-centered nodule patches and never learn what a false positive looks like.
-2. **Patch-vs-scan mismatch** — models are trained on ~32×64×64 voxel patches but deployed on full scans of ~400M voxels; patch-level Dice (77–92% across reviewed methods) does not reflect real deployment performance, and this gap is rarely reported.
-3. **Underrepresented hard cases** — ground-glass opacities (GGOs) and small nodules (≤6mm) are the most clinically significant (up to 88% malignancy rate on resection) and the most commonly ignored or excluded from evaluation, with reported Dice dropping to 59–68% when they *are* evaluated.
+1. **Data sampling bias** : most methods train only on positive, well-centered nodule patches and never learn what a false positive looks like.
+2. **Patch-vs-scan mismatch** : models are trained on ~32×64×64 voxel patches but deployed on full scans of ~400M voxels; patch-level Dice (77–92% across reviewed methods) does not reflect real deployment performance, and this gap is rarely reported.
+3. **Underrepresented hard cases** : ground-glass opacities (GGOs) and small nodules (≤6mm) are the most clinically significant (up to 88% malignancy rate on resection) and the most commonly ignored or excluded from evaluation, with reported Dice dropping to 59–68% when they *are* evaluated.
 
 ## Dataset
 
-**LIDC-IDRI** — 1,018 multi-institution thoracic CT scans, each annotated independently by up to 4 radiologists. Ground truth was built as a consensus mask (≥50% rater agreement, minimum 2 raters), which also enables inter-annotator agreement analysis (see [Results](#results)).
+**LIDC-IDRI** : 1,018 multi-institution thoracic CT scans, each annotated independently by up to 4 radiologists. Ground truth was built as a consensus mask (≥50% rater agreement, minimum 2 raters), which also enables inter-annotator agreement analysis (see [Results](#results)).
 
 | | |
 |---|---|
@@ -58,14 +58,14 @@ Hard-negative mining gave the largest detection gain; augmentation gave the larg
 ### 3. Scan-level inference (patch → full scan)
 Patch-level Dice (0.813) does not transfer directly to a full scan: a scan is ~99% background vs. ~80% in training patches. Full-scan inference uses a sliding window (32×64×64) with Gaussian-weighted **max** accumulation over overlapping predictions (max, not average, to avoid suppressing small/GGO signal), thresholded at 0.30, with connected components ≥8 voxels kept as candidates.
 
-**Stride ablation** — the single most impactful inference-time parameter:
+**Stride ablation** : the single most impactful inference-time parameter:
 
 | Stride | Overlap | CPM | Sensitivity | GGO | Small |
 |---|---|---|---|---|---|
 | 8×16×16 | 50% | 0.464 | 55.4% | 26.3% | 38.1% |
 | **4×8×8** | **87.5%** | **0.682** | **91.4%** | **78.9%** | **76.2%** |
 
-Tightening the stride alone — no retraining — took sensitivity from 55.4% to 91.4%, at the cost of ~1,000 raw candidates/scan (only ~2 of which are true nodules on average).
+Tightening the stride alone with no retraining took sensitivity from 55.4% to 91.4%, at the cost of ~1,000 raw candidates/scan (only ~2 of which are true nodules on average).
 
 ### 4. False-positive reduction
 A lightweight second network scores each candidate from a 32×32×32 patch. Critically, its negative training examples are **hard negatives mined from Stage 1's own false positives** (vessels, lymph nodes, airway bifurcations) rather than random background. Two thresholds are tuned on the validation set: 0.30 for detection (candidate retention), 0.50 for the final segmentation mask.
